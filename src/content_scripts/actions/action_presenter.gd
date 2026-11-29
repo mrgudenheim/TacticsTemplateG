@@ -273,10 +273,22 @@ static func _get_executing_animation_id(resolution: ActionResolution) -> int:
 	var action: Action = resolution.action
 	if action == null:
 		return -1
-	var executing_animation_id: int = action.animation_executing_id
+
+	var animation_action: Action = action
+	if action.use_weapon_animation and is_instance_valid(resolution.user):
+		var has_own_weapon_animations: bool = (
+			action.animation_executing_id > 0
+			and action.animation_executing_ids_alternate.size() >= 2
+		)
+		if not has_own_weapon_animations:
+			var attack_action: Action = resolution.user.get_attack_action()
+			if attack_action != null:
+				animation_action = attack_action
+
+	var executing_animation_id: int = animation_action.animation_executing_id
 	if (
 		not resolution.targeted_tiles.is_empty()
-		and action.animation_executing_ids_alternate.size() >= 2
+		and animation_action.animation_executing_ids_alternate.size() >= 2
 		and action.use_weapon_animation
 		and is_instance_valid(resolution.user)
 		and resolution.user.terrain_tile_position != null
@@ -287,9 +299,9 @@ static func _get_executing_animation_id(resolution: ActionResolution) -> int:
 			if horizontal_distance > 0.0:
 				var vertical_slope: float = (primary_tile.height_mid - resolution.user.terrain_tile_position.height_mid) / horizontal_distance
 				if vertical_slope > 0.51:
-					executing_animation_id = action.animation_executing_ids_alternate[0]
+					executing_animation_id = animation_action.animation_executing_ids_alternate[0]
 				elif vertical_slope < -0.51:
-					executing_animation_id = action.animation_executing_ids_alternate[1]
+					executing_animation_id = animation_action.animation_executing_ids_alternate[1]
 	return executing_animation_id
 
 
