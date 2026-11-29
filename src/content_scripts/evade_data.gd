@@ -2,7 +2,7 @@ class_name EvadeData
 extends Resource
 
 @export var value: int = 0
-@export var source: EvadeSource
+@export var source: EvadeSource = EvadeSource.JOB
 @export var type: EvadeType = EvadeType.PHYSICAL
 @export var directions: Array[Directions] = [Directions.FRONT]
 var animation_id: int = -1:
@@ -35,7 +35,7 @@ enum Directions {
 }
 
 
-func _init(new_value: int = 5, new_source: EvadeSource = EvadeSource.SHIELD, new_type: EvadeType = EvadeType.PHYSICAL, new_directions: Array[Directions] = []) -> void:
+func _init(new_value: int = 0, new_source: EvadeSource = EvadeSource.JOB, new_type: EvadeType = EvadeType.PHYSICAL, new_directions: Array[Directions] = []) -> void:
 	value = new_value
 	source = new_source
 	type = new_type
