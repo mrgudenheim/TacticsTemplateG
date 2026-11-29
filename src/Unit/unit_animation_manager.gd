@@ -52,6 +52,7 @@ var other_type_index: int = 0 # 0 = chicken/chest, 1 = frog, 2 = crystal
 var opcode_frame_offset: int = 0
 @export var weapon_sheathe_check1_delay: int = 0
 @export var weapon_sheathe_check2_delay: int = 25
+var hold_weapon_sheathe: bool = false
 @export var wait_for_input_delay: int = 0
 
 @export var global_animation_id: int = 0:
@@ -169,7 +170,7 @@ func play_animation(fft_animation: FftAnimation, draw_target: Sprite3D, is_loopi
 				fft_animation.primary_anim.frame_timings[next_frame] = delay_value
 			
 			while fft_animation.get_time() < fft_animation.primary_anim.frame_timings[next_frame]:
-				if not is_inside_tree():
+				if not is_inside_tree() or fft_animation.primary_anim != global_fft_animation:
 					return
 				await get_tree().process_frame
 				
@@ -404,11 +405,19 @@ func process_seq_part(fft_animation: FftAnimation, seq_part_id: int, draw_target
 			# print_debug(str(temp_anim))
 			# TODO wait for weapon sheathe check signal
 			#var timer: SceneTreeTimer = get_tree().create_timer(delay_frames / animation_speed)
+			var is_sheathe_check2: bool = seq_part.opcode_name == "WeaponSheatheCheck2"
 			var delay_time: float = fft_animation.time + (delay_frames / animation_speed)
-			while fft_animation.time < delay_time:
-				if temp_fft_animation.primary_anim != global_fft_animation:
+			while (is_sheathe_check2 and hold_weapon_sheathe) or fft_animation.time < delay_time:
+				if temp_fft_animation.primary_anim != global_fft_animation or not is_inside_tree():
 					break
+				temp_fft_animation.time = fft_animation.time
+				var prev_frame_count: int = temp_fft_animation.frame_count
 				await start_animation(temp_fft_animation, draw_target, true, false, true)
+				animations.erase(temp_fft_animation.id)
+				if temp_fft_animation.frame_count == prev_frame_count:
+					if not is_inside_tree():
+						break
+					await get_tree().process_frame
 			fft_animation.frame_count = temp_fft_animation.frame_count
 		elif seq_part.opcode_name == "WaitForDistort":
 			pass
@@ -426,6 +435,9 @@ func process_seq_part(fft_animation: FftAnimation, seq_part_id: int, draw_target
 			start_animation(fft_animation, draw_target, animation_is_playing, false)
 		elif seq_part.opcode_name == "EndAnimation":
 			#reset_sprites() # TODO reset position and rotation of draw_target (and pivot)
+			if draw_target == unit_sprites_manager.sprite_weapon and hold_weapon_sheathe:
+				animations.erase(fft_animation.id)
+				return next_seq_part_id
 			draw_target.frame = (draw_target.hframes * draw_target.vframes) - 1 # TODO fix this so a 255th frame can actually be made
 			#draw_target.visible = false
 			animations.erase(fft_animation.id)

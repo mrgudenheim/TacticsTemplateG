@@ -335,12 +335,15 @@ func animate_execute_action(animation_executing_id: int, return_to_idle_on_compl
 	var ability_animation_executing_id: int = animation_executing_id
 	if unit_data.is_lucavi():
 		ability_animation_executing_id = 0x2c * 2 # https://ffhacktics.com/wiki/Set_attack_animation_flags_and_facing_3
-	set_base_animation_ptr_id(ability_animation_executing_id)
+	set_base_animation_ptr_id(ability_animation_executing_id, not return_to_idle_on_complete)
+	
+	if not return_to_idle_on_complete:
+		return
 	
 	await animation_manager.animation_completed # TODO change based on vfx timing data?
 	
 	var current_animation: int = unit_data.current_animation_id_fwd
-	if return_to_idle_on_complete and current_animation == ability_animation_executing_id:
+	if current_animation == ability_animation_executing_id:
 		animate_return_to_idle()
 
 
@@ -386,7 +389,7 @@ func animate_return_to_idle() -> void:
 	set_base_animation_ptr_id(idle_anim_id)
 
 
-func set_base_animation_ptr_id(ptr_id: int) -> void:
+func set_base_animation_ptr_id(ptr_id: int, hold_weapon: bool = false) -> void:
 	unit_data.current_animation_id_fwd = ptr_id
 	var new_ptr: int = ptr_id
 	if is_back_facing and new_ptr > 5:
@@ -395,6 +398,11 @@ func set_base_animation_ptr_id(ptr_id: int) -> void:
 		new_ptr = ptr_id + 2
 	else:
 		new_ptr = ptr_id # null animation
+	
+	if hold_weapon:
+		animation_manager.hold_weapon_sheathe = true
+	elif animation_manager.global_animation_ptr_id != new_ptr:
+		animation_manager.hold_weapon_sheathe = false
 	
 	if animation_manager.global_animation_ptr_id != new_ptr:
 		animation_manager.global_animation_ptr_id = new_ptr
