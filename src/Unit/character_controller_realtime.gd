@@ -67,7 +67,7 @@ func _physics_process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not GameData.is_ready:
+	if not GameData.is_ready or not is_instance_valid(unit):
 		return
 	
 	# Handle jump
