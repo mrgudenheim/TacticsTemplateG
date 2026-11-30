@@ -60,6 +60,8 @@ func _ready() -> void:
 
 	if unit_data != null:
 		_sync_all_visuals_from_unit_data()
+		set_base_animation_ptr_id(2) # default to forward facing animation
+		animate_return_to_idle() # desync animation on initial spawning of unit
 	else:
 		bind_unit_data(UnitData.new())
 
@@ -384,6 +386,8 @@ func animate_return_to_idle() -> void:
 	# add random delay to prevent unit animations from syncing
 	var desync_delay: float = randf_range(0.0, 0.25)
 	await Utilities.wait_seconds(desync_delay)
+	if not is_instance_valid(self) or not is_inside_tree() or unit_data == null: # prevent coroutine causing null error if unit is freed
+		return
 	
 	var idle_anim_id: int = unit_data.current_idle_animation_id
 	set_base_animation_ptr_id(idle_anim_id)
